@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Control horario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f9,#0b1726);--card:light-dark(#fff,#13243a);--ink:light-dark(#10223a,#e8eef5);--mut:light-dark(#5a6b80,#9fb0c4);--line:light-dark(#dbe3ec,#243750);--sky:#4fb3e8;--deep:#10223a;--or:#ff7a1a;--ok:light-dark(#178a5c,#3cc98d);--pa:light-dark(#b56a00,#ffb44d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;background:var(--line);font-weight:600}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);width:100%}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+header{background:var(--deep);color:#fff;padding:18px clamp(16px,4vw,40px) 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#emp{font-size:15px;color:#9fd3f2;font-weight:500}
+#clock{font-family:Outfit,sans-serif;font-size:clamp(48px,11vw,110px);font-weight:600;line-height:1}
+#date{font-size:17px;color:#cfe3f2;text-transform:capitalize}
+#hr{font-size:15px;color:#cfe3f2;text-align:right}
+#hr b{font-family:Outfit,sans-serif;font-size:32px;color:#fff;display:block}
+main{max-width:1240px;margin:0 auto;padding:22px clamp(16px,4vw,40px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.mut{color:var(--mut)}.small{font-size:13px;color:var(--mut)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:18px;min-height:120px;padding:18px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.tile .n{font-family:Outfit,sans-serif;font-size:24px;line-height:1.15}
+.st{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--mut)}
+.st::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--line)}
+.st.D{color:var(--ok)}.st.D::before{background:var(--ok)}.st.P{color:var(--pa)}.st.P::before{background:var(--pa)}
+.tile.D{border-color:var(--ok)}.tile.P{border-color:var(--pa)}
+.pri{background:var(--or);color:#fff}.sec{background:var(--deep);color:#fff}
+.ov{position:fixed;inset:0;background:rgba(6,16,30,.62);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg{background:var(--card);border-radius:20px;padding:24px;width:min(100%,460px);max-height:92vh;overflow:auto;display:grid;gap:14px}
+.dlg.wide{width:min(100%,760px)}
+.dots{display:flex;gap:12px;justify-content:center;min-height:22px}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mut)}.dots i.f{background:var(--ink);border-color:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{min-height:66px;font-size:28px;font-family:Outfit,sans-serif;background:var(--bg);border:1px solid var(--line)}
+.acts{display:grid;gap:12px}
+.acts button{min-height:76px;font-size:24px;font-family:Outfit,sans-serif;color:#fff}
+.bE{background:var(--ok)}.bS{background:#c2410c}.bPI{background:var(--pa)}.bPF{background:#2b7bb0}
+.err{color:var(--or);text-align:center;margin:0;min-height:22px;font-weight:600}
+.done{text-align:center;padding:24px 8px}.done b{display:block;font-family:Outfit,sans-serif;font-size:64px;line-height:1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tabs button{background:var(--card);border:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row label{flex:1 1 160px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);margin:2px 4px 2px 0}
+.tag.w{background:var(--or);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:14px 0}
+.kpis div{border-left:4px solid var(--sky);padding:4px 12px}.kpis b{display:block;font-family:Outfit,sans-serif;font-size:28px}.kpis span{font-size:13px;color:var(--mut)}
+tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f3f8fc,#182c45)}
+.ev{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;flex-wrap:wrap}
+.ev.x{opacity:.55}.ev.x b{text-decoration:line-through}
+#mob{max-width:480px;margin:0 auto;display:grid;gap:16px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div><div id="emp">Control horario</div><div id="clock">--:--</div><div id="date"></div></div>
+  <div id="hr" hidden><b id="hrn">0</b>trabajando ahora</div>
+</header>
+<main>
+  <p id="boot" class="mut">Cargando…</p>
+
+  <!-- TABLET -->
+  <section id="vTablet" hidden>
+    <h2 class="mut" style="font-weight:500;font-size:22px;margin-bottom:14px">Pulsa tu nombre para fichar</h2>
+    <div id="grid"></div>
+    <p class="small" style="margin-top:26px;max-width:760px">Registro diario de jornada (art. 34.9 del Estatuto de los Trabajadores). La hora de cada fichaje la pone el servidor y no se puede borrar: las correcciones quedan registradas con su motivo. Los registros se conservan cuatro años.</p>
+  </section>
+
+  <!-- MÓVIL -->
+  <section id="vMob" hidden>
+    <div id="mob">
+      <div class="card" id="mobPick" hidden>
+        <h2 style="font-size:24px;margin-bottom:12px">¿Quién eres?</h2>
+        <div id="mobList" style="display:grid;gap:10px"></div>
+        <p class="small">Solo se pregunta la primera vez en este móvil.</p>
+      </div>
+      <div class="card" id="mobMain" hidden>
+        <h2 id="mobName" style="font-size:30px"></h2>
+        <p class="small" style="margin:4px 0 16px"><a href="#" id="mobChange">No soy yo</a></p>
+        <button class="pri" id="mobGo" style="width:100%;min-height:72px;font-size:22px;font-family:Outfit,sans-serif">Fichar</button>
+      </div>
+      <p class="small">Al fichar desde el móvil se guarda la ubicación de ese momento para comprobar que estás en una de las naves. No se registra la ubicación en ningún otro momento.</p>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="vAdm" hidden>
+    <div class="tabs" role="tablist">
+      <button data-t="hoy" aria-selected="true">Hoy</button><button data-t="mes">Informe mensual</button><button data-t="trab">Trabajadores</button><button data-t="naves">Naves</button><button data-t="aj">Ajustes</button><button id="admOut" class="pri">Salir</button>
+    </div>
+    <div class="card" data-p="hoy">
+      <div class="scroll"><table class="stack"><thead><tr><th>Trabajador</th><th>Estado</th><th>Entrada</th><th>Salida</th><th class="num">Almuerzo</th><th class="num">Trabajado</th></tr></thead><tbody id="hoyB"></tbody></table></div>
+      <h3 style="font-size:18px;margin-top:20px">Días sin salida este mes</h3><div id="abL" style="margin-top:8px"></div>
+    </div>
+    <div class="card" data-p="mes" hidden>
+      <div class="row"><label>Trabajador<select id="mT"></select></label><label>Mes<input id="mM" type="month"></label><button class="sec" id="mLoad">Ver</button><button class="pri" id="mInf">Crear informe para firmar</button></div>
+      <p id="mNote" class="small"></p>
+      <div class="kpis" id="mK"></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Día</th><th>Fichajes</th><th class="num">Almuerzo</th><th class="num">Trabajado</th><th class="num">Saldo</th><th>Avisos</th></tr></thead><tbody id="mB"></tbody></table></div>
+      <p class="small">Pulsa un día para ver el detalle, añadir un fichaje olvidado o anular uno erróneo. * = añadido por corrección.</p>
+    </div>
+    <div class="card" data-p="trab" hidden>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="font-size:22px">Trabajadores</h3><button class="pri" id="tNew">Dar de alta</button></div>
+      <div class="scroll"><table class="stack" style="margin-top:10px"><thead><tr><th>Nombre</th><th>Convenio</th><th>Ficha desde</th><th>Horario</th><th>Estado</th><th></th></tr></thead><tbody id="tB"></tbody></table></div>
+    </div>
+    <div class="card" data-p="naves" hidden>
+      <h3 style="font-size:22px">Naves</h3>
+      <p class="mut" style="max-width:70ch">Ve a cada nave con el móvil y pulsa "Guardar con mi ubicación". Los fichajes desde el móvil fuera de estas zonas se guardan igualmente, pero quedan marcados.</p>
+      <div id="nL" style="display:grid;gap:12px"></div>
+      <p id="nMsg" class="err"></p>
+    </div>
+    <div class="card" data-p="aj" hidden>
+      <form id="ajF" style="display:grid;gap:12px;max-width:520px">
+        <label>Empresa<input id="ajE"></label><label>CIF<input id="ajC"></label>
+        <label>Tolerancia en entrada y salida (minutos)<input id="ajT" type="number" min="0" max="15"></label>
+        <label>Nuevo PIN de administrador (vacío para no cambiarlo)<input id="ajP" type="password" inputmode="numeric" pattern="[0-9]{4,8}"></label>
+        <button class="pri">Guardar</button><p id="ajMsg" class="small"></p>
+      </form>
+      <h3 style="font-size:18px;margin-top:22px">Enlace de la tablet</h3>
+      <p class="small">Ábrelo solo en la tablet de Llanterners y añádelo a la pantalla de inicio. No lo compartas: con él se puede fichar como tablet.</p>
+      <div class="row"><input id="ajLink" readonly><button id="ajCopy" class="sec">Copiar</button></div>
+      <h3 style="font-size:18px;margin-top:22px">Enlace para los móviles</h3>
+      <div class="row"><input id="ajMob" readonly><button id="ajCopy2" class="sec">Copiar</button></div>
+      <p style="margin-top:20px"><a id="ajSheet" target="_blank" rel="noopener">Abrir la hoja de cálculo con todos los registros</a></p>
+    </div>
+  </section>
+</main>
+<div id="ov" class="ov" hidden><div id="dlg" class="dlg" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<script>
+/* ====== CONFIGURA AQUÍ la URL de la aplicación web de Apps Script ====== */
+const API = 'https://script.google.com/macros/s/AKfycbwrgZEpeC1N-4KRbTa_qIoZwOUZXeL6QioHIarM8FgxXWZNhGDgkL7wcu3xgddyWekrug/exec';
+/* ======================================================================= */
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const TN={E:'Entrada',PI:'Inicio almuerzo',PF:'Fin almuerzo',S:'Salida'};
+const SN={F:'Fuera',D:'Trabajando',P:'En almuerzo'};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+
+async function api(a,data){
+  if(API.indexOf('http')!==0)throw new Error('Falta configurar la URL de Apps Script en index.html');
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({a},data||{}))});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');return j;
+}
+
+/* reloj */
+function tick(){const n=new Date();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());$('#date').textContent=n.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+setInterval(tick,1000);tick();
+
+/* diálogos */
+let dlgT=null,admin=null;
+function openDlg(html,wide){const d=$('#dlg');d.className='dlg'+(wide?' wide':'');d.innerHTML=html;d.onclick=null;d.onkeydown=null;$('#ov').hidden=false;arm();d.focus()}
+function closeDlg(){$('#ov').hidden=true;$('#dlg').innerHTML='';clearTimeout(dlgT)}
+function arm(){clearTimeout(dlgT);if(!admin)dlgT=setTimeout(closeDlg,30000)}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeDlg()});
+
+function keypad(title,sub,onOk){
+  let v='';
+  openDlg(`<h3 style="font-size:26px">${esc(title)}</h3><p class="mut" style="margin:0">${esc(sub)}</p><div class="dots" id="dots"></div><p class="err" id="kErr"></p>
+  <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Borrar">⌫</button><button data-k="0">0</button><button data-k="ok" class="pri" style="font-size:20px">OK</button></div><button data-k="cancel">Cancelar</button>`);
+  const draw=()=>{$('#dots').innerHTML=Array.from({length:Math.max(4,v.length)},(_,i)=>`<i class="${i<v.length?'f':''}"></i>`).join('')};draw();
+  let busy=false;
+  const press=async k=>{
+    if(busy)return;arm();$('#kErr').textContent='';
+    if(k==='cancel')return closeDlg();
+    if(k==='del'){v=v.slice(0,-1);return draw()}
+    if(k==='ok'){if(v.length<4){$('#kErr').textContent='Mínimo 4 cifras';return}busy=true;$('#kErr').textContent='Comprobando…';
+      try{await onOk(v)}catch(err){v='';draw();if($('#kErr'))$('#kErr').textContent=err.message}busy=false;return}
+    if(v.length<8){v+=k;draw()}
+  };
+  $('#dlg').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
+  $('#dlg').onkeydown=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')};
+}
+
+function getPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>res(null),{enableHighAccuracy:true,timeout:12000,maximumAge:0})})}
+
+/* flujo de fichaje común */
+function actions(id,pin,modo,info,extra){
+  openDlg(`<h3 style="font-size:26px">${esc(info.nombre)}</h3>
+  <p style="margin:0">Estado: <b>${SN[info.st]}</b>${info.first?' · Entrada '+esc(info.first):''} · Hoy ${esc(info.work)}</p>
+  <div class="acts">${info.acts.map(k=>`<button class="b${k}" data-a="${k}">${TN[k]}</button>`).join('')}</div><p class="err" id="aErr"></p><button data-a="cancel">Cancelar</button>`);
+  $('#dlg').onclick=async e=>{
+    const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='cancel')return closeDlg();
+    $$('#dlg [data-a]').forEach(x=>x.disabled=true);arm();
+    try{
+      const q=Object.assign({id,pin,modo,tipo:b.dataset.a},extra||{});
+      if(modo==='movil'){$('#aErr').textContent='Obteniendo ubicación…';const p=await getPos();if(p)Object.assign(q,p)}
+      $('#aErr').textContent='Guardando…';
+      const r=await api('fichar',q);
+      const warn=r.zona==='Sin ubicación'?'<p class="err">No se pudo leer la ubicación. Activa la ubicación del móvil para los próximos fichajes.</p>':r.zona==='No'?'<p class="err">Fichaje guardado fuera de las naves.</p>':'';
+      openDlg(`<div class="done"><b>${esc(r.hora)}</b><h3 style="margin-top:10px;font-size:26px">${esc(r.tipo)} registrada</h3><p>${esc(r.nombre)}</p>${r.extra?`<p class="mut">${esc(r.extra)}</p>`:''}${warn}</div>`);
+      clearTimeout(dlgT);dlgT=setTimeout(closeDlg,warn?7000:3500);
+      if(modo==='tablet')loadTablet();
+    }catch(err){$('#aErr').textContent=err.message;$$('#dlg [data-a]').forEach(x=>x.disabled=false)}
+  };
+}
+
+/* ===== TABLET ===== */
+let token=null;
+async function loadTablet(){
+  try{const r=await api('lista',{modo:'tablet',token});$('#emp').textContent=r.empresa||'Control horario';
+    let dentro=0;
+    $('#grid').innerHTML=r.trabajadores.map(w=>{if(w.st!=='F')dentro++;const ex=w.st==='F'?(w.last?'Salida '+w.last:''):(w.first?'Desde '+w.first:'');
+      return `<button class="tile ${esc(w.st)}" data-w="${esc(w.id)}" data-n="${esc(w.nombre)}"><span class="n">${esc(w.nombre)}</span><span class="st ${esc(w.st)}">${SN[w.st]||''}${ex?' · '+esc(ex):''}</span></button>`}).join('')||'<p class="mut">No hay trabajadores asignados a la tablet.</p>';
+    $('#hrn').textContent=dentro;$('#hr').hidden=false;$('#boot').hidden=true;
+  }catch(err){$('#boot').hidden=false;$('#boot').textContent='Sin conexión: '+err.message}
+}
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const id=b.dataset.w;
+  keypad(b.dataset.n,'Introduce tu PIN',async pin=>{const info=await api('login',{id,pin,modo:'tablet',token});actions(id,pin,'tablet',info,{token})})});
+
+/* ===== MÓVIL ===== */
+async function loadMob(){
+  const id=ls.get('ch_id'),nom=ls.get('ch_nom');
+  if(id){$('#mobName').textContent=nom;$('#mobMain').hidden=false;$('#mobPick').hidden=true;$('#boot').hidden=true;return}
+  try{const r=await api('lista',{modo:'movil'});$('#emp').textContent=r.empresa||'Control horario';
+    $('#mobList').innerHTML=r.trabajadores.map(w=>`<button data-w="${esc(w.id)}" data-n="${esc(w.nombre)}" style="min-height:60px;font-size:20px">${esc(w.nombre)}</button>`).join('');
+    $('#mobPick').hidden=false;$('#mobMain').hidden=true;$('#boot').hidden=true;
+  }catch(err){$('#boot').textContent='Sin conexión: '+err.message}
+}
+$('#mobList').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;ls.set('ch_id',b.dataset.w);ls.set('ch_nom',b.dataset.n);loadMob()});
+$('#mobChange').onclick=e=>{e.preventDefault();ls.del('ch_id');ls.del('ch_nom');loadMob()};
+$('#mobGo').onclick=()=>{const id=ls.get('ch_id');keypad(ls.get('ch_nom'),'Introduce tu PIN',async pin=>{const info=await api('login',{id,pin,modo:'movil'});actions(id,pin,'movil',info)})};
+
+/* ===== ADMIN ===== */
+let idle=null;
+function bump(){clearTimeout(idle);if(admin)idle=setTimeout(()=>{admin=null;location.reload()},180000)}
+['click','keydown','input'].forEach(ev=>document.addEventListener(ev,bump));
+const A=(a,d)=>api(a,Object.assign({adminPin:admin},d||{}));
+async function startAdmin(){
+  $('#boot').textContent='Conectando…';
+  try{const s=await api('adm_estado');$('#emp').textContent=(s.empresa||'')+' · Administración';$('#boot').hidden=true;
+    if(!s.iniciado){
+      keypad('Crea el PIN de administrador','De 4 a 8 cifras. Apúntalo bien.',async pin=>{await api('adm_init',{pin});admin=pin;closeDlg();openAdmin()});
+    }else keypad('Administración','PIN de administrador',async pin=>{admin=pin;try{await A('adm_ajustes')}catch(e){admin=null;throw e}closeDlg();openAdmin()});
+  }catch(err){$('#boot').textContent='Sin conexión: '+err.message}
+}
+function openAdmin(){$('#vAdm').hidden=false;bump();{const n=new Date();$('#mM').value=n.getFullYear()+'-'+pad(n.getMonth()+1)};tab('hoy');loadTrabSel()}
+$('#admOut').onclick=()=>{admin=null;location.reload()};
+function tab(t){$$('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);
+  ({hoy:loadHoy,mes:loadMes,trab:loadTrab,naves:loadNaves,aj:loadAj})[t]()}
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
+const fd=d=>d.split('-').reverse().join('/');
+
+async function loadHoy(){$('#hoyB').innerHTML='<tr><td colspan="6">Cargando…</td></tr>';
+  try{const r=await A('adm_hoy');
+    $('#hoyB').innerHTML=r.hoy.map(w=>`<tr><td>${esc(w.nombre)}</td><td><span class="st ${esc(w.st)}">${SN[w.st]}</span></td><td>${esc(w.first)}</td><td>${esc(w.last)}</td><td class="num">${w.pause?w.pause+' min':''}</td><td class="num">${w.first?esc(w.work):''}</td></tr>`).join('')||'<tr><td colspan="6">Sin trabajadores.</td></tr>';
+    $('#abL').innerHTML=r.abiertos.length?r.abiertos.map(x=>`<span class="tag w">${esc(x.nombre)}: ${fd(x.dia)}</span>`).join(''):'<p class="small">Ninguno.</p>';
+  }catch(err){$('#hoyB').innerHTML=`<tr><td colspan="6">${esc(err.message)}</td></tr>`}}
+
+let trabs=[];
+async function loadTrabSel(){try{const r=await A('adm_trab');trabs=r.trabajadores;const cur=$('#mT').value;
+  $('#mT').innerHTML=trabs.map(t=>`<option value="${esc(t.id)}">${esc(t.nombre)}${t.activo?'':' (baja)'}</option>`).join('');if(cur)$('#mT').value=cur}catch(e){}}
+$('#mLoad').onclick=loadMes;$('#mT').onchange=loadMes;$('#mM').onchange=loadMes;
+const DN=['dom','lun','mar','mié','jue','vie','sáb'],AB={E:'E',PI:'A↓',PF:'A↑',S:'S'};
+async function loadMes(){const tid=$('#mT').value,mes=$('#mM').value;if(!tid||!mes)return;$('#mNote').textContent='Cargando…';
+  try{const r=await A('adm_mes',{mes,tid});const t=r.trabajadores[0];$('#mNote').textContent=t.convenio?('Convenio: '+t.convenio+' · Horario '+t.horario):('Horario '+t.horario);
+    $('#mK').innerHTML=`<div><b>${esc(t.total)}</b><span>Trabajado</span></div><div><b>${esc(t.teorico)}</b><span>Teórico de los días fichados</span></div><div><b style="color:${t.saldoMin<0?'var(--or)':'inherit'}">${esc(t.saldo)}</b><span>Saldo del mes</span></div><div><b>${t.sinFichar}</b><span>Días laborables sin fichaje</span></div>`;
+    $('#mB').innerHTML=t.dias.map(d=>{const we=d.dow===0||d.dow===6;return `<tr class="click" data-d="${d.dia}" style="${we&&!d.fichajes.length?'color:var(--mut)':''}"><td>${DN[d.dow]} ${+d.dia.slice(8)}</td><td>${d.fichajes.map(f=>AB[f.t]+' '+esc(f.h)+(f.c?'*':'')).join(' · ')}</td><td class="num">${d.almuerzo!==null?d.almuerzo+' min':''}</td><td class="num">${esc(d.trabajado)}</td><td class="num">${esc(d.saldo)}</td><td>${d.avisos.map(a=>`<span class="tag ${a==='Corregido'?'':'w'}">${esc(a)}</span>`).join('')}</td></tr>`}).join('');
+  }catch(err){$('#mNote').textContent=err.message}}
+$('#mInf').onclick=async()=>{const mes=$('#mM').value;$('#mNote').textContent='Creando informe de todos los trabajadores…';
+  try{const r=await A('adm_informe',{mes});$('#mNote').innerHTML=`Informe creado. <a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir la pestaña "Informe ${esc(mes)}"</a> y desde ahí Archivo > Descargar > PDF para imprimir.`}catch(err){$('#mNote').textContent=err.message}};
+$('#mB').addEventListener('click',e=>{const tr=e.target.closest('[data-d]');if(tr)dayDetail($('#mT').value,tr.dataset.d)});
+
+async function dayDetail(tid,fecha){openDlg('<p>Cargando…</p>',true);
+  try{const r=await A('adm_dia',{tid,fecha});
+    openDlg(`<h3 style="font-size:24px">${esc(r.nombre)} · ${fd(fecha)}</h3>
+    <div style="display:grid;gap:8px">${r.ev.map(e=>`<div class="ev ${e.anulado!==null?'x':''}"><span><b>${esc(e.hora)} ${esc(e.tipo)}</b> <span class="small">${esc(e.origen)}${e.nave?' · '+esc(e.nave):''}${e.zona&&e.zona!=='Tablet'?' · zona: '+esc(e.zona):''}</span>${e.motivo?`<br><span class="small">Corrección: ${esc(e.motivo)} (anotada ${esc(e.registrado)})</span>`:''}${e.anulado!==null?`<br><span class="tag w">Anulado: ${esc(e.anulado)}</span>`:''}</span>${e.anulado===null?`<button data-x="${esc(e.id)}">Anular</button>`:''}</div>`).join('')||'<p class="small">Sin fichajes este día.</p>'}</div>
+    <h3 style="font-size:18px">Añadir fichaje olvidado</h3>
+    <form id="cF" class="row"><label>Tipo<select id="cT">${Object.entries(TN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Hora<input id="cH" type="time" required></label><label style="flex-basis:100%">Motivo (obligatorio)<input id="cM" required placeholder="Ej.: olvidó fichar la salida, confirmado con el trabajador"></label><button class="pri">Añadir</button></form>
+    <p class="err" id="cErr"></p><button id="cClose">Cerrar</button>`,true);
+    $('#cClose').onclick=closeDlg;
+    $('#cF').onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_corr',{tid,fecha,hora:$('#cH').value,tipo:$('#cT').value,motivo:$('#cM').value});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}};
+    $$('#dlg [data-x]').forEach(b=>b.onclick=()=>{const fid=b.dataset.x;b.outerHTML=`<form class="row" data-xf style="flex:1 1 100%"><label>Motivo de la anulación<input required></label><button class="pri">Confirmar</button></form>`;
+      const f=$('#dlg [data-xf]');f.onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_anular',{fid,motivo:f.querySelector('input').value});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}}});
+  }catch(err){openDlg(`<p class="err">${esc(err.message)}</p><button onclick="">Cerrar</button>`);$('#dlg button').onclick=closeDlg}}
+
+async function loadTrab(){$('#tB').innerHTML='<tr><td colspan="6">Cargando…</td></tr>';await loadTrabSel();
+  $('#tB').innerHTML=trabs.map(t=>`<tr><td>${esc(t.nombre)}${t.nif?`<br><span class="small">${esc(t.nif)}</span>`:''}</td><td>${esc(t.convenio)}</td><td>${esc(t.modo)}</td><td>${esc(t.entrada)} a ${esc(t.salida)} · ${t.descanso} min</td><td>${t.activo?'Activo':'<span class="tag">Baja</span>'}${t.conPin?'':' <span class="tag w">Sin PIN</span>'}</td><td><button data-e="${esc(t.id)}">Editar</button></td></tr>`).join('')||'<tr><td colspan="6">Aún no hay trabajadores.</td></tr>'}
+$('#tNew').onclick=()=>trabForm(null);
+$('#tB').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)trabForm(trabs.find(t=>t.id===b.dataset.e))});
+function trabForm(t){
+  const v=t||{nombre:'',nif:'',convenio:'Industria del Metal',modo:'Tablet',entrada:'07:00',salida:'15:00',descanso:15,activo:true};
+  const opt=(arr,sel)=>arr.map(x=>`<option${x===sel?' selected':''}>${x}</option>`).join('');
+  openDlg(`<h3 style="font-size:24px">${t?'Editar trabajador':'Alta de trabajador'}</h3>
+  <form id="tF" style="display:grid;gap:10px">
+  <label>Nombre y apellidos<input id="fN" required value="${esc(v.nombre)}"></label>
+  <label>NIF<input id="fD" value="${esc(v.nif)}"></label>
+  <div class="row"><label>Convenio<select id="fC">${opt(['Industria del Metal','Comercio del Metal'],v.convenio)}</select></label><label>Ficha desde<select id="fM">${opt(['Tablet','Móvil','Ambos'],v.modo)}</select></label></div>
+  <div class="row"><label>Entrada<input id="fE" type="time" value="${esc(v.entrada)}" required></label><label>Salida<input id="fS" type="time" value="${esc(v.salida)}" required></label><label>Descanso (min)<input id="fR" type="number" min="0" max="120" value="${v.descanso}"></label></div>
+  <label>${t?'Nuevo PIN (vacío para no cambiarlo)':'PIN (4 a 6 cifras)'}<input id="fP" type="password" inputmode="numeric" pattern="[0-9]{4,6}" ${t?'':'required'}></label>
+  ${t?`<label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input id="fA" type="checkbox" style="width:24px;min-height:24px" ${v.activo?'checked':''}> Activo (desmarca para dar de baja)</label>`:''}
+  <p class="err" id="fErr"></p><div class="row"><button class="pri">Guardar</button><button type="button" id="fX">Cancelar</button></div></form>`);
+  $('#fX').onclick=closeDlg;
+  $('#tF').onsubmit=async e=>{e.preventDefault();$('#fErr').textContent='Guardando…';
+    const d={nombre:$('#fN').value,nif:$('#fD').value,convenio:$('#fC').value,modo:$('#fM').value,entrada:$('#fE').value,salida:$('#fS').value,descanso:$('#fR').value,pin:$('#fP').value};
+    try{if(t)await A('adm_editar',Object.assign({tid:t.id,activo:$('#fA').checked},d));else await A('adm_alta',d);closeDlg();loadTrab()}catch(err){$('#fErr').textContent=err.message}};
+}
+
+async function loadNaves(){$('#nL').innerHTML='<p>Cargando…</p>';
+  try{const r=await A('adm_naves');
+    $('#nL').innerHTML=r.naves.map((n,i)=>`<div class="ev"><span><b>${esc(n.nombre)}</b><br><span class="small">${n.lat!==null?`Guardada: ${n.lat.toFixed(5)}, ${n.lng.toFixed(5)}`:'Sin ubicación guardada'}</span></span><span class="row" style="flex:0 1 auto"><label style="flex:0 0 110px">Radio (m)<input data-r="${i}" type="number" min="30" max="1000" value="${n.radio}"></label><button class="sec" data-g="${i}">Guardar con mi ubicación</button></span></div>`).join('');
+    $$('#nL [data-g]').forEach(b=>b.onclick=async()=>{const n=r.naves[+b.dataset.g];$('#nMsg').textContent='Leyendo ubicación…';const p=await getPos();
+      if(!p){$('#nMsg').textContent='No se pudo leer la ubicación. Activa la ubicación del navegador.';return}
+      if(p.acc>60){$('#nMsg').textContent='Precisión baja ('+Math.round(p.acc)+' m). Sal al exterior o espera unos segundos y vuelve a intentarlo.';return}
+      try{await A('adm_nave',{nombre:n.nombre,lat:p.lat,lng:p.lng,radio:$(`#nL [data-r="${b.dataset.g}"]`).value});$('#nMsg').textContent='';loadNaves()}catch(err){$('#nMsg').textContent=err.message}});
+  }catch(err){$('#nL').innerHTML=`<p class="err">${esc(err.message)}</p>`}}
+
+async function loadAj(){try{const r=await A('adm_ajustes');$('#ajE').value=r.empresa||'';$('#ajC').value=r.cif||'';$('#ajT').value=r.tolerancia;$('#ajP').value='';
+  const base=location.href.split('#')[0];$('#ajLink').value=base+'#tablet='+r.tabletToken;$('#ajMob').value=base;$('#ajSheet').href=r.hoja}catch(err){$('#ajMsg').textContent=err.message}}
+$('#ajF').onsubmit=async e=>{e.preventDefault();$('#ajMsg').textContent='Guardando…';
+  try{await A('adm_cfg',{empresa:$('#ajE').value,cif:$('#ajC').value,tolerancia:$('#ajT').value,nuevoPin:$('#ajP').value});if($('#ajP').value)admin=$('#ajP').value;$('#ajMsg').textContent='Guardado.';$('#ajP').value=''}catch(err){$('#ajMsg').textContent=err.message}};
+const copy=id=>async()=>{try{await navigator.clipboard.writeText($(id).value);$('#ajMsg').textContent='Copiado.'}catch(e){$(id).select()}};
+$('#ajCopy').onclick=copy('#ajLink');$('#ajCopy2').onclick=copy('#ajMob');
+
+/* ===== arranque según el enlace ===== */
+const h=location.hash;
+if(h.indexOf('#tablet=')===0){token=decodeURIComponent(h.slice(8));ls.set('ch_tab',token);history.replaceState(null,'',location.pathname+'#tablet');}
+if(h.indexOf('#tablet')===0){token=token||ls.get('ch_tab');$('#vTablet').hidden=false;loadTablet();setInterval(loadTablet,60000)}
+else if(h==='#admin'){startAdmin()}
+else{$('#vMob').hidden=false;loadMob()}
+}
+</script>
+</body>
+</html>
