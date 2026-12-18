@@ -202,8 +202,16 @@ function keypad(title,sub,onOk){
   $('#dlg').onkeydown=e=>{if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del');else if(e.key==='Enter')press('ok')};
 }
 
-function getPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
-  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>res(null),{enableHighAccuracy:true,timeout:12000,maximumAge:0})})}
+/* Pide la ubicación durante unos segundos y se queda con la lectura más precisa.
+   El móvil suele dar primero una posición aproximada y luego la afina con el GPS. */
+function getPos(onp,goal,maxMs){goal=goal||40;maxMs=maxMs||15000;
+  return new Promise(res=>{if(!navigator.geolocation)return res(null);
+    let best=null,done=false,id=null;
+    const fin=()=>{if(done)return;done=true;try{navigator.geolocation.clearWatch(id)}catch(e){}res(best)};
+    id=navigator.geolocation.watchPosition(p=>{const c={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
+      if(!best||c.acc<best.acc)best=c;if(onp)onp(best.acc);if(best.acc<=goal)fin()},
+      err=>{if(!best||err.code===1)fin()},{enableHighAccuracy:true,maximumAge:0,timeout:maxMs});
+    setTimeout(fin,maxMs)})}
 
 /* flujo de fichaje común */
 function actions(id,pin,modo,info,extra){
@@ -216,7 +224,7 @@ function actions(id,pin,modo,info,extra){
     $$('#dlg [data-a]').forEach(x=>x.disabled=true);arm();
     try{
       const q=Object.assign({id,pin,modo,tipo:b.dataset.a},extra||{});
-      if(modo==='movil'){$('#aErr').textContent='Obteniendo ubicación…';const p=await getPos();if(p)Object.assign(q,p)}
+      if(modo==='movil'){$('#aErr').textContent='Buscando ubicación…';const p=await getPos(a=>{if($('#aErr'))$('#aErr').textContent='Afinando ubicación… ±'+Math.round(a)+' m'});if(p)Object.assign(q,p)}
       $('#aErr').textContent='Guardando…';
       const r=await api('fichar',q);
       const warn=r.zona==='Sin ubicación'?'<p class="err">No se pudo leer la ubicación. Activa la ubicación del móvil para los próximos fichajes.</p>':r.zona==='No'?'<p class="err">Fichaje guardado fuera de las naves.</p>':'';
@@ -360,7 +368,7 @@ function trabForm(t){
 async function loadNaves(){$('#nL').innerHTML='<p>Cargando…</p>';
   try{const r=await A('adm_naves');
     $('#nL').innerHTML=r.naves.map((n,i)=>`<div class="ev"><span><b>${esc(n.nombre)}</b><br><span class="small">${n.lat!==null?`Guardada: ${n.lat.toFixed(5)}, ${n.lng.toFixed(5)}`:'Sin ubicación guardada'}</span></span><span class="row" style="flex:0 1 auto"><label style="flex:0 0 110px">Radio (m)<input data-r="${i}" type="number" min="30" max="1000" value="${n.radio}"></label><button class="sec" data-g="${i}">Guardar con mi ubicación</button></span></div>`).join('');
-    $$('#nL [data-g]').forEach(b=>b.onclick=async()=>{const n=r.naves[+b.dataset.g];$('#nMsg').textContent='Leyendo ubicación…';const p=await getPos();
+    $$('#nL [data-g]').forEach(b=>b.onclick=async()=>{const n=r.naves[+b.dataset.g];$('#nMsg').textContent='Leyendo ubicación…';const p=await getPos(a=>{$('#nMsg').textContent='Afinando ubicación… ±'+Math.round(a)+' m'},20,20000);
       if(!p){$('#nMsg').textContent='No se pudo leer la ubicación. Activa la ubicación del navegador.';return}
       if(p.acc>60){$('#nMsg').textContent='Precisión baja ('+Math.round(p.acc)+' m). Sal al exterior o espera unos segundos y vuelve a intentarlo.';return}
       try{await A('adm_nave',{nombre:n.nombre,lat:p.lat,lng:p.lng,radio:$(`#nL [data-r="${b.dataset.g}"]`).value});$('#nMsg').textContent='';loadNaves()}catch(err){$('#nMsg').textContent=err.message}});
