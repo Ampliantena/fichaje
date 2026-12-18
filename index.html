@@ -81,7 +81,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f3f8fc,#182c45)}
   <section id="vTablet" hidden>
     <h2 class="mut" style="font-weight:500;font-size:22px;margin-bottom:14px">Pulsa tu nombre para fichar</h2>
     <div id="grid"></div>
-    <p class="small" style="margin-top:26px;max-width:760px">Registro diario de jornada (art. 34.9 del Estatuto de los Trabajadores). La hora de cada fichaje la pone el servidor y no se puede borrar: las correcciones quedan registradas con su motivo. Los registros se conservan cuatro años.</p>
+    <p class="small" style="margin-top:26px;max-width:760px">Registro diario de jornada (art. 34.9 del Estatuto de los Trabajadores). La hora de cada fichaje la pone el servidor y no se puede borrar: las correcciones quedan registradas. Los registros se conservan cuatro años.</p>
   </section>
 
   <!-- MÓVIL -->
@@ -115,7 +115,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f3f8fc,#182c45)}
       <p id="mNote" class="small"></p>
       <div class="kpis" id="mK"></div>
       <div class="scroll"><table class="stack"><thead><tr><th>Día</th><th>Fichajes</th><th class="num">Almuerzo</th><th class="num">Trabajado</th><th class="num">Saldo</th><th>Avisos</th></tr></thead><tbody id="mB"></tbody></table></div>
-      <p class="small">Pulsa un día para ver el detalle, añadir un fichaje olvidado o anular uno erróneo. * = añadido por corrección.</p>
+      <p class="small">Pulsa un día para ver el detalle, añadir un fichaje o anular uno.</p>
     </div>
     <div class="card" data-p="trab" hidden>
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="font-size:22px">Trabajadores</h3><button class="pri" id="tNew">Dar de alta</button></div>
@@ -277,7 +277,7 @@ const DN=['dom','lun','mar','mié','jue','vie','sáb'],AB={E:'E',PI:'A↓',PF:'A
 async function loadMes(){const tid=$('#mT').value,mes=$('#mM').value;if(!tid||!mes)return;$('#mNote').textContent='Cargando…';
   try{const r=await A('adm_mes',{mes,tid});const t=r.trabajadores[0];$('#mNote').textContent=t.convenio?('Convenio: '+t.convenio+' · Horario '+t.horario):('Horario '+t.horario);
     $('#mK').innerHTML=`<div><b>${esc(t.total)}</b><span>Trabajado</span></div><div><b>${esc(t.teorico)}</b><span>Teórico de los días fichados</span></div><div><b style="color:${t.saldoMin<0?'var(--or)':'inherit'}">${esc(t.saldo)}</b><span>Saldo del mes</span></div><div><b>${t.sinFichar}</b><span>Días laborables sin fichaje</span></div>`;
-    $('#mB').innerHTML=t.dias.map(d=>{const we=d.dow===0||d.dow===6;return `<tr class="click" data-d="${d.dia}" style="${we&&!d.fichajes.length?'color:var(--mut)':''}"><td>${DN[d.dow]} ${+d.dia.slice(8)}</td><td>${d.fichajes.map(f=>AB[f.t]+' '+esc(f.h)+(f.c?'*':'')).join(' · ')}</td><td class="num">${d.almuerzo!==null?d.almuerzo+' min':''}</td><td class="num">${esc(d.trabajado)}</td><td class="num">${esc(d.saldo)}</td><td>${d.avisos.map(a=>`<span class="tag ${a==='Corregido'?'':'w'}">${esc(a)}</span>`).join('')}</td></tr>`}).join('');
+    $('#mB').innerHTML=t.dias.map(d=>{const we=d.dow===0||d.dow===6;return `<tr class="click" data-d="${d.dia}" style="${we&&!d.fichajes.length?'color:var(--mut)':''}"><td>${DN[d.dow]} ${+d.dia.slice(8)}</td><td>${d.fichajes.map(f=>AB[f.t]+' '+esc(f.h)).join(' · ')}</td><td class="num">${d.almuerzo!==null?d.almuerzo+' min':''}</td><td class="num">${esc(d.trabajado)}</td><td class="num">${esc(d.saldo)}</td><td>${d.avisos.map(a=>`<span class="tag w">${esc(a)}</span>`).join('')}</td></tr>`}).join('');
   }catch(err){$('#mNote').textContent=err.message}}
 $('#mInf').onclick=async()=>{const mes=$('#mM').value;$('#mNote').textContent='Creando informe de todos los trabajadores…';
   try{const r=await A('adm_informe',{mes});$('#mNote').innerHTML=`Informe creado. <a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir la pestaña "Informe ${esc(mes)}"</a> y desde ahí Archivo > Descargar > PDF para imprimir.`}catch(err){$('#mNote').textContent=err.message}};
@@ -286,14 +286,14 @@ $('#mB').addEventListener('click',e=>{const tr=e.target.closest('[data-d]');if(t
 async function dayDetail(tid,fecha){openDlg('<p>Cargando…</p>',true);
   try{const r=await A('adm_dia',{tid,fecha});
     openDlg(`<h3 style="font-size:24px">${esc(r.nombre)} · ${fd(fecha)}</h3>
-    <div style="display:grid;gap:8px">${r.ev.map(e=>`<div class="ev ${e.anulado!==null?'x':''}"><span><b>${esc(e.hora)} ${esc(e.tipo)}</b> <span class="small">${esc(e.origen)}${e.nave?' · '+esc(e.nave):''}${e.zona&&e.zona!=='Tablet'?' · zona: '+esc(e.zona):''}</span>${e.motivo?`<br><span class="small">Corrección: ${esc(e.motivo)} (anotada ${esc(e.registrado)})</span>`:''}${e.anulado!==null?`<br><span class="tag w">Anulado: ${esc(e.anulado)}</span>`:''}</span>${e.anulado===null?`<button data-x="${esc(e.id)}">Anular</button>`:''}</div>`).join('')||'<p class="small">Sin fichajes este día.</p>'}</div>
-    <h3 style="font-size:18px">Añadir fichaje olvidado</h3>
-    <form id="cF" class="row"><label>Tipo<select id="cT">${Object.entries(TN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Hora<input id="cH" type="time" required></label><label style="flex-basis:100%">Motivo (obligatorio)<input id="cM" required placeholder="Ej.: olvidó fichar la salida, confirmado con el trabajador"></label><button class="pri">Añadir</button></form>
+    <div style="display:grid;gap:8px">${r.ev.map(e=>`<div class="ev"><span><b>${esc(e.hora)} ${esc(e.tipo)}</b>${e.zona==='No'||e.zona==='Sin ubicación'?` <span class="tag w">${e.zona==='No'?'Fuera de zona':'Sin ubicación'}</span>`:''}</span><button data-x="${esc(e.id)}">Anular</button></div>`).join('')||'<p class="small">Sin fichajes este día.</p>'}</div>
+    <h3 style="font-size:18px">Añadir fichaje</h3>
+    <form id="cF" class="row"><label>Tipo<select id="cT">${Object.entries(TN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Hora<input id="cH" type="time" required></label><button class="pri">Añadir</button></form>
     <p class="err" id="cErr"></p><button id="cClose">Cerrar</button>`,true);
     $('#cClose').onclick=closeDlg;
-    $('#cF').onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_corr',{tid,fecha,hora:$('#cH').value,tipo:$('#cT').value,motivo:$('#cM').value});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}};
-    $$('#dlg [data-x]').forEach(b=>b.onclick=()=>{const fid=b.dataset.x;b.outerHTML=`<form class="row" data-xf style="flex:1 1 100%"><label>Motivo de la anulación<input required></label><button class="pri">Confirmar</button></form>`;
-      const f=$('#dlg [data-xf]');f.onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_anular',{fid,motivo:f.querySelector('input').value});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}}});
+    $('#cF').onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_corr',{tid,fecha,hora:$('#cH').value,tipo:$('#cT').value});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}};
+    $$('#dlg [data-x]').forEach(b=>b.onclick=()=>{const fid=b.dataset.x;b.outerHTML=`<form class="row" data-xf style="flex:0 1 auto"><button class="pri">Confirmar anulación</button></form>`;
+      const f=$('#dlg [data-xf]');f.onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_anular',{fid});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}}});
   }catch(err){openDlg(`<p class="err">${esc(err.message)}</p><button onclick="">Cerrar</button>`);$('#dlg button').onclick=closeDlg}}
 
 async function loadTrab(){$('#tB').innerHTML='<tr><td colspan="6">Cargando…</td></tr>';await loadTrabSel();
