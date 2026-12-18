@@ -200,9 +200,10 @@ function getPos(){return new Promise(res=>{if(!navigator.geolocation)return res(
 function actions(id,pin,modo,info,extra){
   openDlg(`<h3 style="font-size:26px">${esc(info.nombre)}</h3>
   <p style="margin:0">Estado: <b>${SN[info.st]}</b>${info.first?' · Entrada '+esc(info.first):''} · Hoy ${esc(info.work)}</p>
-  <div class="acts">${info.acts.map(k=>`<button class="b${k}" data-a="${k}">${TN[k]}</button>`).join('')}</div><p class="err" id="aErr"></p><button data-a="cancel">Cancelar</button>`);
+  <div class="acts">${info.acts.map(k=>`<button class="b${k}" data-a="${k}">${TN[k]}</button>`).join('')}</div><p class="err" id="aErr"></p><button data-a="cancel">Cancelar</button><button data-a="pin" style="background:none;color:var(--mut);font-weight:500;min-height:36px">Cambiar mi PIN</button>`);
   $('#dlg').onclick=async e=>{
     const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='cancel')return closeDlg();
+    if(b.dataset.a==='pin')return changePin(id,pin,modo,info.nombre,extra);
     $$('#dlg [data-a]').forEach(x=>x.disabled=true);arm();
     try{
       const q=Object.assign({id,pin,modo,tipo:b.dataset.a},extra||{});
@@ -215,6 +216,19 @@ function actions(id,pin,modo,info,extra){
       if(modo==='tablet')loadTablet();
     }catch(err){$('#aErr').textContent=err.message;$$('#dlg [data-a]').forEach(x=>x.disabled=false)}
   };
+}
+
+function changePin(id,pin,modo,nombre,extra){
+  keypad('Nuevo PIN','Elige un PIN de 4 a 6 cifras que solo sepas tú',async p1=>{
+    if(p1.length>6)throw new Error('Máximo 6 cifras');
+    keypad('Repite el nuevo PIN',nombre,async p2=>{
+      if(p2!==p1)throw new Error('No coincide. Vuelve a empezar.');
+      await api('cambiar_pin',Object.assign({id,pin,nuevo:p1,modo},extra||{}));
+      if(modo==='movil')ls.set('ch_pin',p1);
+      openDlg(`<div class="done"><h3 style="font-size:26px">PIN cambiado</h3><p>${esc(nombre)}</p><p class="mut">Desde ahora usa tu nuevo PIN.</p></div>`);
+      clearTimeout(dlgT);dlgT=setTimeout(closeDlg,3500);
+    });
+  });
 }
 
 /* ===== TABLET ===== */
@@ -240,8 +254,16 @@ async function loadMob(){
   }catch(err){$('#boot').textContent='Sin conexión: '+err.message}
 }
 $('#mobList').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;ls.set('ch_id',b.dataset.w);ls.set('ch_nom',b.dataset.n);loadMob()});
-$('#mobChange').onclick=e=>{e.preventDefault();ls.del('ch_id');ls.del('ch_nom');loadMob()};
-$('#mobGo').onclick=()=>{const id=ls.get('ch_id');keypad(ls.get('ch_nom'),'Introduce tu PIN',async pin=>{const info=await api('login',{id,pin,modo:'movil'});actions(id,pin,'movil',info)})};
+$('#mobChange').onclick=e=>{e.preventDefault();['ch_id','ch_nom','ch_pin'].forEach(ls.del);loadMob()};
+function askPin(id){keypad(ls.get('ch_nom'),'Introduce tu PIN. Solo se pide la primera vez en este móvil.',async pin=>{const info=await api('login',{id,pin,modo:'movil'});ls.set('ch_pin',pin);actions(id,pin,'movil',info)})}
+$('#mobGo').onclick=async()=>{
+  const id=ls.get('ch_id'),pin=ls.get('ch_pin');
+  if(!pin)return askPin(id);
+  const b=$('#mobGo');b.disabled=true;b.textContent='Cargando…';
+  try{const info=await api('login',{id,pin,modo:'movil'});actions(id,pin,'movil',info)}
+  catch(err){if(/PIN incorrecto/.test(err.message)){ls.del('ch_pin');askPin(id)}else{openDlg(`<p class="err">${esc(err.message)}</p><button id="eX">Cerrar</button>`);$('#eX').onclick=closeDlg}}
+  b.disabled=false;b.textContent='Fichar';
+};
 
 /* ===== ADMIN ===== */
 let idle=null;
