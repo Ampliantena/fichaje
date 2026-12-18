@@ -106,7 +106,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f3f8fc,#182c45)}
   <!-- ADMIN -->
   <section id="vAdm" hidden>
     <div class="tabs" role="tablist">
-      <button data-t="hoy" aria-selected="true">Hoy</button><button data-t="mes">Informe mensual</button><button data-t="trab">Trabajadores</button><button data-t="naves">Naves</button><button data-t="aj">Ajustes</button><button id="admOut" class="pri">Salir</button>
+      <button data-t="hoy" aria-selected="true">Hoy</button><button data-t="mes">Informe mensual</button><button data-t="anual">Resumen anual</button><button data-t="trab">Trabajadores</button><button data-t="naves">Naves</button><button data-t="aj">Ajustes</button><button id="admOut" class="pri">Salir</button>
     </div>
     <div class="card" data-p="hoy">
       <div class="scroll"><table class="stack"><thead><tr><th>Trabajador</th><th>Estado</th><th>Entrada</th><th>Salida</th><th class="num">Almuerzo</th><th class="num">Trabajado</th></tr></thead><tbody id="hoyB"></tbody></table></div>
@@ -118,6 +118,12 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f3f8fc,#182c45)}
       <div class="kpis" id="mK"></div>
       <div class="scroll"><table class="stack"><thead><tr><th>Día</th><th>Fichajes</th><th class="num">Almuerzo</th><th class="num">Trabajado</th><th class="num">Saldo</th><th>Avisos</th></tr></thead><tbody id="mB"></tbody></table></div>
       <p class="small">Pulsa un día para ver el detalle, añadir un fichaje o anular uno.</p>
+    </div>
+    <div class="card" data-p="anual" hidden>
+      <div class="row"><label style="flex:0 1 160px">Año<input id="yA" type="number" min="2026" max="2100"></label><button class="sec" id="yLoad">Ver</button></div>
+      <p id="yNote" class="small"></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Trabajador</th><th>Convenio</th><th class="num">Trabajado</th><th class="num">Jornada anual</th><th class="num">Faltan</th><th style="min-width:160px">Progreso</th></tr></thead><tbody id="yB"></tbody></table></div>
+      <p class="small">Solo lo ves tú. Cuenta los días fichados y cerrados del año. Los días sin salida no suman hasta que los corrijas. La barra gris marca la parte del año que ha pasado, como referencia: las vacaciones van al final del año o en verano, así que es normal ir algo por detrás.</p>
     </div>
     <div class="card" data-p="trab" hidden>
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="font-size:22px">Trabajadores</h3><button class="pri" id="tNew">Dar de alta</button></div>
@@ -133,6 +139,7 @@ tr.click{cursor:pointer}tr.click:hover{background:light-dark(#f3f8fc,#182c45)}
       <form id="ajF" style="display:grid;gap:12px;max-width:520px">
         <label>Empresa<input id="ajE"></label><label>CIF<input id="ajC"></label>
         <label>Tolerancia en entrada y salida (minutos)<input id="ajT" type="number" min="0" max="15"></label>
+        <div class="row"><label>Jornada anual Industria del Metal (h)<input id="ajJI" type="number" min="0" max="2500"></label><label>Jornada anual Comercio del Metal (h)<input id="ajJC" type="number" min="0" max="2500"></label></div>
         <label>Nuevo PIN de administrador (vacío para no cambiarlo)<input id="ajP" type="password" inputmode="numeric" pattern="[0-9]{4,8}"></label>
         <button class="pri">Guardar</button><p id="ajMsg" class="small"></p>
       </form>
@@ -283,7 +290,7 @@ async function startAdmin(){
 function openAdmin(){$('#vAdm').hidden=false;bump();{const n=new Date();$('#mM').value=n.getFullYear()+'-'+pad(n.getMonth()+1)};tab('hoy');loadTrabSel()}
 $('#admOut').onclick=()=>{admin=null;location.reload()};
 function tab(t){$$('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);
-  ({hoy:loadHoy,mes:loadMes,trab:loadTrab,naves:loadNaves,aj:loadAj})[t]()}
+  ({hoy:loadHoy,mes:loadMes,anual:loadAnual,trab:loadTrab,naves:loadNaves,aj:loadAj})[t]()}
 $('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
 const fd=d=>d.split('-').reverse().join('/');
 
@@ -320,6 +327,14 @@ async function dayDetail(tid,fecha){openDlg('<p>Cargando…</p>',true);
       const f=$('#dlg [data-xf]');f.onsubmit=async ev=>{ev.preventDefault();$('#cErr').textContent='Guardando…';try{await A('adm_anular',{fid});closeDlg();loadMes()}catch(err){$('#cErr').textContent=err.message}}});
   }catch(err){openDlg(`<p class="err">${esc(err.message)}</p><button onclick="">Cerrar</button>`);$('#dlg button').onclick=closeDlg}}
 
+async function loadAnual(){if(!$('#yA').value)$('#yA').value=new Date().getFullYear();$('#yB').innerHTML='<tr><td colspan="6">Cargando…</td></tr>';
+  try{const r=await A('adm_anual',{anio:$('#yA').value});$('#yNote').textContent='Año '+r.anio+' · ha pasado el '+r.transcurrido+'% del año';
+    $('#yB').innerHTML=r.trabajadores.map(t=>{const p=t.pct===null?0:Math.min(100,t.pct);
+      return `<tr><td>${esc(t.nombre)}${t.abiertos?`<br><span class="tag w">${t.abiertos} día(s) sin salida</span>`:''}</td><td>${esc(t.convenio)}</td><td class="num">${esc(t.trabajado)}</td><td class="num">${t.anual?t.anual+' h':'<span class="small">sin dato</span>'}</td><td class="num" style="${t.faltanMin!==null&&t.faltanMin<0?'color:var(--or);font-weight:600':''}">${t.faltanMin!==null&&t.faltanMin<0?'Sobran '+esc(t.faltan.replace('-','')):esc(t.faltan)}</td>
+      <td><div style="position:relative;height:14px;background:var(--line);border-radius:7px;overflow:hidden"><div style="position:absolute;inset:0 auto 0 0;width:${r.transcurrido}%;background:light-dark(#c9d4df,#33475f)"></div><div style="position:absolute;inset:0 auto 0 0;width:${p}%;background:${t.faltanMin!==null&&t.faltanMin<0?'var(--or)':'var(--sky)'};opacity:.9"></div></div><span class="small">${t.pct===null?'':t.pct+'%'}</span></td></tr>`}).join('')||'<tr><td colspan="6">Sin trabajadores.</td></tr>';
+  }catch(err){$('#yB').innerHTML=`<tr><td colspan="6">${esc(err.message)}</td></tr>`}}
+$('#yLoad').onclick=loadAnual;
+
 async function loadTrab(){$('#tB').innerHTML='<tr><td colspan="6">Cargando…</td></tr>';await loadTrabSel();
   $('#tB').innerHTML=trabs.map(t=>`<tr><td>${esc(t.nombre)}${t.nif?`<br><span class="small">${esc(t.nif)}</span>`:''}</td><td>${esc(t.convenio)}</td><td>${esc(t.modo)}</td><td>${esc(t.entrada)} a ${esc(t.salida)} · ${t.descanso} min</td><td>${t.activo?'Activo':'<span class="tag">Baja</span>'}${t.conPin?'':' <span class="tag w">Sin PIN</span>'}</td><td><button data-e="${esc(t.id)}">Editar</button></td></tr>`).join('')||'<tr><td colspan="6">Aún no hay trabajadores.</td></tr>'}
 $('#tNew').onclick=()=>trabForm(null);
@@ -351,10 +366,10 @@ async function loadNaves(){$('#nL').innerHTML='<p>Cargando…</p>';
       try{await A('adm_nave',{nombre:n.nombre,lat:p.lat,lng:p.lng,radio:$(`#nL [data-r="${b.dataset.g}"]`).value});$('#nMsg').textContent='';loadNaves()}catch(err){$('#nMsg').textContent=err.message}});
   }catch(err){$('#nL').innerHTML=`<p class="err">${esc(err.message)}</p>`}}
 
-async function loadAj(){try{const r=await A('adm_ajustes');$('#ajE').value=r.empresa||'';$('#ajC').value=r.cif||'';$('#ajT').value=r.tolerancia;$('#ajP').value='';
+async function loadAj(){try{const r=await A('adm_ajustes');$('#ajE').value=r.empresa||'';$('#ajC').value=r.cif||'';$('#ajT').value=r.tolerancia;$('#ajP').value='';$('#ajJI').value=r.jInd||'';$('#ajJC').value=r.jCom||'';
   const base=location.href.split('#')[0];$('#ajLink').value=base+'#tablet='+r.tabletToken;$('#ajMob').value=base;$('#ajSheet').href=r.hoja}catch(err){$('#ajMsg').textContent=err.message}}
 $('#ajF').onsubmit=async e=>{e.preventDefault();$('#ajMsg').textContent='Guardando…';
-  try{await A('adm_cfg',{empresa:$('#ajE').value,cif:$('#ajC').value,tolerancia:$('#ajT').value,nuevoPin:$('#ajP').value});if($('#ajP').value)admin=$('#ajP').value;$('#ajMsg').textContent='Guardado.';$('#ajP').value=''}catch(err){$('#ajMsg').textContent=err.message}};
+  try{await A('adm_cfg',{empresa:$('#ajE').value,cif:$('#ajC').value,tolerancia:$('#ajT').value,nuevoPin:$('#ajP').value,jInd:$('#ajJI').value,jCom:$('#ajJC').value});if($('#ajP').value)admin=$('#ajP').value;$('#ajMsg').textContent='Guardado.';$('#ajP').value=''}catch(err){$('#ajMsg').textContent=err.message}};
 const copy=id=>async()=>{try{await navigator.clipboard.writeText($(id).value);$('#ajMsg').textContent='Copiado.'}catch(e){$(id).select()}};
 $('#ajCopy').onclick=copy('#ajLink');$('#ajCopy2').onclick=copy('#ajMob');
 
