@@ -23,7 +23,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 header{background:var(--deep);color:#fff;padding:18px clamp(16px,4vw,40px) 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 #emp{font-size:15px;color:#9fd3f2;font-weight:500}
 #clock{font-family:Outfit,sans-serif;font-size:clamp(48px,11vw,110px);font-weight:600;line-height:1}
-#date{font-size:17px;color:#cfe3f2;text-transform:capitalize}
+#date{font-size:17px;color:#cfe3f2}
 #hr{font-size:15px;color:#cfe3f2;text-align:right}
 #hr b{font-family:Outfit,sans-serif;font-size:32px;color:#fff;display:block}
 main{max-width:1240px;margin:0 auto;padding:22px clamp(16px,4vw,40px) 40px}
@@ -52,6 +52,7 @@ main{max-width:1240px;margin:0 auto;padding:22px clamp(16px,4vw,40px) 40px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
 .tabs button{background:var(--card);border:1px solid var(--line)}
 .tabs button[aria-selected=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.tabs button.pri{background:var(--or);color:#fff;border-color:var(--or)}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mut);font-weight:600}
@@ -164,7 +165,7 @@ async function api(a,data){
 }
 
 /* reloj */
-function tick(){const n=new Date();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());$('#date').textContent=n.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function tick(){const n=new Date();$('#clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());const ds=n.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#date').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
 setInterval(tick,1000);tick();
 
 /* diálogos */
